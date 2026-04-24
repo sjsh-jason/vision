@@ -11,6 +11,28 @@ allowed-tools:
 **支持多模型切换**：豆包、智谱、OpenAI、通义千问等。
 </objective>
 
+<critical_instruction>
+## ⚠️ 重要：图片处理方式
+
+**本技能通过命令行调用外部视觉模型处理图片，不需要将图片传递给当前对话模型。**
+
+### 处理流程
+1. 从用户输入中提取图片路径（支持 `[Image #N]` 格式）
+2. 使用 Bash 工具执行 `python3 vision.py <图片路径> <模式>`
+3. vision.py 内部调用配置的视觉模型 API
+4. 返回纯文本分析结果
+
+### ⛔ 禁止事项
+- **不要**将图片作为多模态消息传递给当前模型
+- **不要**使用 `image_url` 或 `image` 类型的 content
+- **不要**让当前模型尝试读取或分析图片
+
+### ✅ 正确做法
+- 提取图片路径后，直接调用 Bash 执行 vision.py
+- vision.py 会调用专门的视觉模型（豆包/智谱/OpenAI等）
+- 只将纯文本结果返回给用户
+</critical_instruction>
+
 <usage>
 /vision <图片路径> [模式] [--model <模型名>]
 

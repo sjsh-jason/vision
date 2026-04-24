@@ -168,7 +168,7 @@ class ModelAdapter:
 
 
 class ZhipuAdapter(ModelAdapter):
-    """智谱 API 适配器 - 不支持 max_tokens 参数"""
+    """智谱 API 适配器 - 使用 image_url 格式"""
 
     def build_request(self, image_data, mime_type, prompt):
         return {
