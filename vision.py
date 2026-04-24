@@ -303,6 +303,114 @@ class ZhipuAdapter(ModelAdapter):
         }
 
 
+class ZhipuOcrAdapter(ModelAdapter):
+    """智谱 OCR 专用适配器 - 使用 multipart/form-data 上传文件"""
+
+    def __init__(self, config):
+        super().__init__(config)
+        self.tool_type = config.get('tool_type', 'hand_write')
+        self.language_type = config.get('language_type', 'CHN_ENG')
+        self.probability = config.get('probability', True)
+
+    def build_request(self, image_data, mime_type, prompt):
+        #glm-ocr 使用 multipart/form-data，这里返回配置参数
+        # 实际的 multipart 构建在 call_api 中处理
+        return {
+            "image_data": image_data,
+            "mime_type": mime_type,
+            "tool_type": self.tool_type,
+            "language_type": self.language_type,
+            "probability": self.probability
+        }
+
+    def call_api(self, request_body, retry_count=0):
+        """使用 multipart/form-data 发送请求"""
+        import base64
+        from io import BytesIO
+
+        # 解码 base64 图片数据
+        image_bytes = base64.b64decode(request_body["image_data"])
+
+        # 构建 multipart/form-data
+        boundary = '----Boundary123456789'
+        body = BytesIO()
+
+        # 添加文件
+        body.write(f'--{boundary}\r\n'.encode())
+        body.write(b'Content-Disposition: form-data; name="file"; filename="image.png"\r\n')
+        body.write(f'Content-Type: {request_body["mime_type"]}\r\n\r\n'.encode())
+        body.write(image_bytes)
+        body.write(b'\r\n')
+
+        # 添加 tool_type
+        body.write(f'--{boundary}\r\n'.encode())
+        body.write(b'Content-Disposition: form-data; name="tool_type"\r\n\r\n')
+        body.write(f'{request_body["tool_type"]}\r\n'.encode())
+
+        # 添加 language_type
+        body.write(f'--{boundary}\r\n'.encode())
+        body.write(b'Content-Disposition: form-data; name="language_type"\r\n\r\n')
+        body.write(f'{request_body["language_type"]}\r\n'.encode())
+
+        # 添加 probability
+        body.write(f'--{boundary}\r\n'.encode())
+        body.write(b'Content-Disposition: form-data; name="probability"\r\n\r\n')
+        body.write(f'{str(request_body["probability"]).lower()}\r\n'.encode())
+
+        body.write(f'--{boundary}--\r\n'.encode())
+
+        headers = {
+            'Content-Type': f'multipart/form-data; boundary={boundary}',
+            'Authorization': f'Bearer {self.api_key}'
+        }
+
+        req = urllib.request.Request(
+            self.api_url,
+            data=body.getvalue(),
+            headers=headers
+        )
+
+        try:
+            ssl_context = ssl.create_default_context()
+            ssl_context.check_hostname = False
+            ssl_context.verify_mode = ssl.CERT_NONE
+
+            start_time = time.time()
+            with urllib.request.urlopen(req, timeout=self.timeout, context=ssl_context) as response:
+                elapsed = time.time() - start_time
+                print(f"[API响应] 耗时: {elapsed:.1f}s", file=sys.stderr)
+                result = json.loads(response.read().decode('utf-8'))
+                return self._parse_response(result)
+
+        except urllib.error.HTTPError as e:
+            error_body = e.read().decode('utf-8')
+            if retry_count < self.max_retries:
+                print(f"[重试 {retry_count+1}/{self.max_retries}] HTTP错误 {e.code}", file=sys.stderr)
+                time.sleep(2)
+                return self.call_api(request_body, retry_count + 1)
+            return f"API 错误 ({e.code}): {error_body}"
+
+        except Exception as e:
+            if retry_count < self.max_retries:
+                print(f"[重试 {retry_count+1}/{self.max_retries}] {e}", file=sys.stderr)
+                time.sleep(2)
+                return self.call_api(request_body, retry_count + 1)
+            return f"请求失败: {e}"
+
+    def _parse_response(self, result):
+        """解析glm-ocr API 响应"""
+        if 'words_result' in result:
+            # 提取所有识别的文字
+            words = []
+            for item in result['words_result']:
+                words.append(item.get('words', ''))
+            return '\n'.join(words)
+        elif 'error' in result:
+            return f"API 错误: {result['error'].get('message', json.dumps(result, ensure_ascii=False))}"
+        else:
+            return f"API 响应异常: {json.dumps(result, ensure_ascii=False, indent=2)}"
+
+
 class DoubaoAdapter(ModelAdapter):
     """豆包特殊格式适配器 - 使用 content 数组中的 base64 图片"""
 
@@ -430,6 +538,7 @@ def get_adapter(config):
     adapters = {
         'doubao': DoubaoAdapter,
         'zhipu': ZhipuAdapter,
+        'zhipu_ocr': ZhipuOcrAdapter,
         'openai': OpenAIAdapter,
         'anthropic': AnthropicAdapter,
         'dashscope': DashscopeAdapter

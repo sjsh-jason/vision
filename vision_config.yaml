@@ -32,6 +32,21 @@ models:
     image_format: "base64_url"
     description: "智谱 GLM-4V 视觉模型，免费额度大"
 
+  # ==================== 智谱 OCR 模型 ====================
+  zhipu_ocr:
+    name: "智谱 GLM-OCR"
+    provider: "zhipu"
+    api_url: "https://open.bigmodel.cn/api/paas/v4/files/ocr"
+    api_key: "78a08db469d345a8af13c3e29d89ff50.TBoSmMZRAY9hBkzx"
+    model_id: "glm-ocr"
+    max_tokens: 4096
+    api_format: "zhipu_ocr"
+    image_format: "multipart"
+    tool_type: "hand_write"
+    language_type: "CHN_ENG"
+    probability: true
+    description: "智谱 GLM-OCR 专用OCR模型"
+
   # ==================== OpenAI 模型 ====================
   openai:
     name: "OpenAI GPT-4o"
