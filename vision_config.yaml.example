@@ -1,0 +1,99 @@
+# Vision 模型配置文件
+# 支持多个视觉模型的配置和切换
+
+# 当前使用的模型（通过环境变量 VISION_MODEL 可覆盖）
+default_model: doubao
+
+# 模型定义
+models:
+  # ==================== 豆包模型 ====================
+  doubao:
+    name: "豆包 doubao-seed-2-0-code-preview-latest"
+    provider: "volcengine"
+    api_url: "https://ark.cn-beijing.volces.com/api/coding/v1/chat/completions"
+    api_key: "your_key"
+    model_id: "doubao-seed-2-0-code-preview-latest"
+    max_tokens: 4096
+    # API 格式类型: doubao (豆包特殊格式) | openai (OpenAI兼容格式) | anthropic (Anthropic格式)
+    api_format: "openai"
+    # 图片编码方式: base64_url (data:image/xxx;base64,...) | base64_source (Anthropic格式)
+    image_format: "base64_url"
+    description: "字节跳动豆包视觉模型，代码理解能力强"
+
+  # ==================== 智谱模型 ====================
+  zhipu:
+    name: "智谱 GLM-4V-Flash"
+    provider: "zhipu"
+    api_url: "https://open.bigmodel.cn/api/paas/v4/chat/completions"
+    api_key: "${ZHIPU_API_KEY}"  # 从环境变量读取
+    model_id: "glm-4v-flash"
+    max_tokens: 4096
+    api_format: "zhipu"
+    image_format: "base64_url"
+    description: "智谱 GLM-4V 视觉模型，免费额度大"
+
+  # ==================== 智谱 OCR 模型 ====================
+  zhipu_ocr:
+    name: "智谱 GLM-OCR"
+    provider: "zhipu"
+    api_url: "https://open.bigmodel.cn/api/paas/v4/files/ocr"
+    api_key: "${ZHIPU_API_KEY}"  # 从环境变量读取
+    model_id: "glm-ocr"
+    max_tokens: 4096
+    api_format: "zhipu_ocr"
+    image_format: "multipart"
+    tool_type: "hand_write"
+    language_type: "CHN_ENG"
+    probability: true
+    description: "智谱 GLM-OCR 专用OCR模型"
+
+  # ==================== OpenAI 模型 ====================
+  openai:
+    name: "OpenAI GPT-4o"
+    provider: "openai"
+    api_url: "https://api.openai.com/v1/chat/completions"
+    api_key: "${OPENAI_API_KEY}"  # 从环境变量读取
+    model_id: "gpt-4o"
+    max_tokens: 4096
+    api_format: "openai"
+    image_format: "base64_url"
+    description: "OpenAI GPT-4o 视觉模型"
+
+  # ==================== 通义千问模型 ====================
+  qwen:
+    name: "通义千问 qwen-vl-max"
+    provider: "alibaba"
+    api_url: "https://dashscope.aliyuncs.com/api/v1/services/aigc/multimodal-generation/generation"
+    api_key: "${DASHSCOPE_API_KEY}"  # 从环境变量读取
+    model_id: "qwen-vl-max"
+    max_tokens: 4096
+    api_format: "dashscope"  # 阿里云特殊格式
+    image_format: "base64_url"
+    description: "阿里云通义千问视觉模型"
+
+# ==================== 模型能力对比 ====================
+# 可根据任务类型选择最合适的模型
+capabilities:
+  ocr:
+    recommended: [doubao, zhipu, openai]
+    description: "文字提取，推荐 doubao 或 zhipu"
+  code:
+    recommended: [doubao, openai]
+    description: "代码错误分析，推荐 doubao"
+  ui:
+    recommended: [openai, doubao, zhipu]
+    description: "UI设计分析，推荐 openai 或 doubao"
+  doc:
+    recommended: [doubao, zhipu]
+    description: "需求文档解析，推荐 doubao"
+  prd:
+    recommended: [doubao, openai]
+    description: "PRD文档生成，推荐 doubao"
+
+# ==================== 通用配置 ====================
+common:
+  timeout_seconds: 180
+  max_retries: 2
+  compress_threshold: 204800  # 200KB
+  compress_quality: 85
+  max_image_dimension: 1920
